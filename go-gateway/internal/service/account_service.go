@@ -1,0 +1,71 @@
+package service
+
+import (
+	"github.com/devfullcycle/imersao22/go-gateway/internal/domain"
+	"github.com/devfullcycle/imersao22/go-gateway/internal/dto"
+)
+
+type AccountService struct {
+	repository domain.AccountRepository
+}
+
+func NewAccountService(repository domain.AccountRepository) *AccountService {
+	return &AccountService{repository: repository}
+}
+
+func (s *AccountService) CreateAccount(input dto.CreateAccountInput) (*dto.AccountResponse, error) {
+	account := dto.ToAccount(input)
+
+	existingAccount, err := s.repository.FindByApiKey(account.ApiKey)
+	if err != nil && err != domain.ErrAccountNotFound {
+		return nil, err
+	}
+
+	if existingAccount != nil {
+		return nil, domain.ErrDuplicatedAPIKey
+	}
+
+	err = s.repository.Save(account)
+	if err != nil {
+		return nil, err
+	}
+
+	response := dto.FromAccount(account)
+	return &response, nil
+}
+
+func (s *AccountService) UpdateBalance(apiKey string, amount float64) (*dto.AccountResponse, error) {
+	account, err := s.repository.FindByApiKey(apiKey)
+	if err != nil {
+		return nil, err
+	}
+
+	account.AddBalance(amount)
+	err = s.repository.UpdateBalance(account)
+	if err != nil {
+		return nil, err
+	}
+
+	response := dto.FromAccount(account)
+	return &response, nil
+}
+
+func (s *AccountService) FindByApiKey(apiKey string) (*dto.AccountResponse, error) {
+	account, err := s.repository.FindByApiKey(apiKey)
+	if err != nil {
+		return nil, err
+	}
+
+	response := dto.FromAccount(account)
+	return &response, nil
+}
+
+func (s *AccountService) FindByID(id string) (*dto.AccountResponse, error) {
+	account, err := s.repository.FindByID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	response := dto.FromAccount(account)
+	return &response, nil
+}
